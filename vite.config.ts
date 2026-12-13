@@ -21,9 +21,24 @@ export default defineConfig(() => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
-        },
-        transformIndexHtml(html) {
-          return html.replace(/\/src\/assets\//g, '/VeriFresh-UI/src/assets/');
+
+          // Rewrite "/src/assets/" to "/VeriFresh-UI/src/assets/" in all built JS/CSS/HTML files
+          const rewritePaths = (dir: string) => {
+            if (!fs.existsSync(dir)) return;
+            for (const entry of fs.readdirSync(dir, {withFileTypes: true})) {
+              const fullPath = path.join(dir, entry.name);
+              if (entry.isDirectory()) {
+                rewritePaths(fullPath);
+              } else if (/\.(js|html|css)$/.test(entry.name)) {
+                const content = fs.readFileSync(fullPath, 'utf8');
+                const updated = content.replace(/\/src\/assets\//g, '/VeriFresh-UI/src/assets/');
+                if (content !== updated) {
+                  fs.writeFileSync(fullPath, updated, 'utf8');
+                }
+              }
+            }
+          };
+          rewritePaths(distDir);
         },
       },
     ],
